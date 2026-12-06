@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MFlashKV 入门十一站</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* 布局：单栏长读，章节按递进阶梯编号，全宽 SVG 机制图，末尾术语网格 */
+:root{
+  --bg:#F4F6F5; --surface:#FFFFFF; --surface-2:#E9EEEC;
+  --ink:#16211F; --muted:#5C6E6A; --line:#D7DFDC;
+  --accent:#0B6E62;   /* 快 · HBM · MFlashKV */
+  --warm:#B0471F;     /* 慢 · SSD · 问题所在 */
+  --amber:#7E5E12;    /* 中间层 DRAM */
+  --on-fill:#FFFFFF;
+  --hero-dim:#C3CFCC; --hero-chip:#CBD6D3; --hero-line:rgba(255,255,255,.22);
+  --serif:"Noto Serif SC",Georgia,"Songti SC",serif;
+  --sans:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D1413; --surface:#141D1C; --surface-2:#1B2625;
+  --ink:#E6EDEB; --muted:#93A5A1; --line:#263432;
+  --accent:#4ECFBC; --warm:#E8865C; --amber:#D4AA55; --on-fill:#0D1413;
+  --hero-dim:#4A5A57; --hero-chip:#3E4E4B; --hero-line:rgba(0,0,0,.28);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0D1413; --surface:#141D1C; --surface-2:#1B2625;
+  --ink:#E6EDEB; --muted:#93A5A1; --line:#263432;
+  --accent:#4ECFBC; --warm:#E8865C; --amber:#D4AA55; --on-fill:#0D1413;
+  --hero-dim:#4A5A57; --hero-chip:#3E4E4B; --hero-line:rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.78;margin:0;-webkit-font-smoothing:antialiased}
+.wrap{max-width:50rem;margin-inline:auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));}
+
+/* 开场 */
+.hero{background:var(--ink);color:var(--bg);
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));
+  padding-top:calc(env(safe-area-inset-top,0px) + 3.2rem);
+  padding-bottom:2.8rem;}
+.hero .wrap{display:flex;flex-direction:column;gap:1.1rem}
+.kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0}
+.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(2rem,6.5vw,3rem);line-height:1.2;margin:0;text-wrap:balance}
+.hero p{margin:0;font-size:1.05rem;line-height:1.8;color:var(--hero-dim);max-width:36em}
+.facts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.3rem}
+.facts span{font-family:var(--mono);font-size:.74rem;border:1px solid var(--hero-line);border-radius:2px;padding:.3rem .55rem;color:var(--hero-chip)}
+
+main{padding-block:3rem 4rem}
+section{margin-bottom:3.4rem}
+h2{font-family:var(--serif);font-weight:700;font-size:1.45rem;line-height:1.4;margin:0 0 .3rem;text-wrap:balance;
+  display:flex;gap:.7rem;align-items:baseline}
+h2 .n{font-family:var(--mono);font-size:.8rem;font-weight:500;color:var(--accent);flex:none;padding-top:.1rem}
+.sub{color:var(--muted);font-size:.93rem;margin:0 0 1.1rem;padding-left:2.5rem}
+@media (max-width:30rem){h2{flex-direction:column;gap:.1rem}.sub{padding-left:0}}
+h3{font-family:var(--serif);font-size:1.05rem;font-weight:600;margin:1.8rem 0 .5rem}
+p{margin:0 0 1rem}
+strong{font-weight:700}
+code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);padding:.1em .35em;border-radius:3px;word-break:break-word}
+a{color:var(--accent)}
+ul{margin:0 0 1rem;padding-left:1.2rem}
+li{margin-bottom:.45rem}
+li::marker{color:var(--muted)}
+
+/* 要点卡 */
+.note{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:1rem 1.15rem;margin:0 0 1.2rem;border-radius:0 4px 4px 0}
+.note p:last-child{margin-bottom:0}
+.note.warn{border-left-color:var(--warm)}
+.note .lab{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.35rem}
+.note.warn .lab{color:var(--warm)}
+
+/* 数字行 */
+.nums{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);margin:0 0 1.3rem}
+@media (min-width:48rem){.nums{grid-template-columns:repeat(4,1fr)}}
+.nums div{background:var(--bg);padding:.85rem .9rem}
+.nums b{display:block;font-family:var(--mono);font-size:1.3rem;font-weight:500;color:var(--warm);line-height:1.3;font-variant-numeric:tabular-nums}
+.nums span{display:block;font-size:.8rem;color:var(--muted);line-height:1.5;margin-top:.15rem}
+
+/* 图 */
+figure{margin:1.6rem 0 1.8rem}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1rem .8rem}
+.fig svg{display:block;width:100%;min-width:600px;max-width:840px;height:auto;margin-inline:auto}
+figcaption{font-size:.82rem;color:var(--muted);line-height:1.65;margin-top:.6rem}
+figcaption b{color:var(--ink);font-weight:500}
+.fig rect.box{fill:var(--surface-2);stroke:var(--line);stroke-width:1}
+.fig rect.ghost{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3}
+.fig rect.wait{fill:none;stroke:var(--warm);stroke-width:1.2;stroke-dasharray:4 3}
+.fig rect.cost{fill:var(--surface-2);stroke:var(--warm);stroke-width:1.3}
+.fig rect.key{fill:var(--surface);stroke:var(--ink);stroke-width:1.6}
+.fig rect.fa{fill:var(--accent)}
+.fig rect.fw{fill:var(--warm)}
+.fig rect.fm{fill:var(--amber)}
+.fig text{font-family:var(--sans);font-size:11px;fill:var(--ink)}
+.fig text.sm{font-size:10px;fill:var(--muted)}
+.fig text.on{font-size:10px;fill:var(--on-fill)}
+.fig text.lane{font-size:11px;fill:var(--muted);font-weight:700}
+.fig text.w{fill:var(--warm)}
+.fig text.mono{font-family:var(--mono)}
+.fig text.big{font-size:12.5px;font-weight:700}
+.fig line.ax,.fig path.ax{stroke:var(--ink);stroke-width:1.2;fill:none}
+.fig line.dash,.fig path.dash{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;fill:none}
+
+/* 表 */
+.scroll table{border-collapse:collapse;width:100%;min-width:34rem;font-size:.86rem}
+th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap}
+td code{background:none;padding:0;color:var(--accent);font-size:.84rem}
+tr:last-child td{border-bottom:none}
+td.n{font-family:var(--mono);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* 术语 */
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.gloss div{background:var(--bg);padding:.8rem .9rem}
+.gloss dt{font-family:var(--mono);font-size:.84rem;font-weight:500;color:var(--accent);margin:0 0 .2rem}
+.gloss dd{margin:0;font-size:.84rem;line-height:1.6;color:var(--muted)}
+
+/* 路线 */
+.path{border-left:2px solid var(--line);padding-left:1.1rem;margin:0}
+.path li{margin-bottom:.9rem}
+.path li::marker{content:none}
+.path b{display:block;font-family:var(--serif);font-size:1rem}
+.path span{font-size:.88rem;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding-block:1.6rem 0;font-size:.82rem;color:var(--muted)}
+html{color-scheme:light}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">MiniMax · 论文 + 开源代码 导读</p>
+    <h1>让 GPU 直接从 SSD 里<br>读出模型的记忆</h1>
+    <p>MFlashKV 是 MiniMax 为自家万亿参数模型做的一套「模型 + 存储」协同设计。这个仓库是它最底层的那一块：一个让 GPU 和昇腾 AIV 绕开两端 CPU、直接读写远端 NVMe SSD 的 I/O 引擎。下面从「AI 为什么需要记忆」开始，十一站走到能看懂代码。</p>
+    <div class="facts">
+      <span>零基础可读</span><span>约 20 分钟</span><span>5 张机制图</span><span>含代码阅读路线</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2><span class="n">01</span><span>AI 的「记忆」为什么会把机器撑爆</span></h2>
+  <p class="sub">KV cache 是什么，以及它在 agent 场景下的体积</p>
+
+  <p>大模型每生成一个字，都要回头看一遍前面所有的字。如果每次都从头算，第 1000 个字就要重算 999 次，根本跑不动。所以推理引擎会把每个字算出来的中间结果存下来，下次直接取——这堆存下来的东西就叫 <strong>KV cache</strong>（键值缓存）。</p>
+
+  <p>单轮问答时它不大。但现在的 AI agent 是多轮的：它读代码、调工具、看返回、再推理，一轮一轮往上堆，每一轮的内容都要留着。论文用真实的 DeepSWE 任务轨迹量了一下：</p>
+
+  <div class="nums">
+    <div><b>5.48 GB</b><span>单个会话的 KV cache 中位数</span></div>
+    <div><b>1700–4000</b><span>一台服务单元要同时托管的会话数</span></div>
+    <div><b>9.4–21.9 TB</b><span>这些会话加起来需要的容量</span></div>
+    <div><b>4 TB</b><span>一台服务器能插的主机内存上限</span></div>
+  </div>
+
+  <p>差了 2.4 到 5.5 倍。而且这些会话大多在「等人类回话」或「等工具返回」，不能把它们的记忆扔掉——扔掉就得重算，重算比存着贵得多。</p>
+
+  <div class="note">
+    <span class="lab">一句话</span>
+    <p>模型的记忆放不进内存了，必须找个又大又便宜的地方放。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">02</span><span>三层存储，容量和价格差了几个数量级</span></h2>
+  <p class="sub">为什么答案是 SSD，以及代价是什么</p>
+
+  <p>计算机的存储是分层的：越靠近计算单元越快，也越贵越小。</p>
+
+  <figure class="fig">
+    <div class="scroll">
+      <svg viewBox="0 0 780 226" role="img" aria-label="三层存储对比：HBM 约 100GB、每 GB 220 美元、纳秒级；主机 DRAM 约 4TB、每 GB 10 到 34 美元、百纳秒级；SSD 池 PB 级、每 GB 1.25 美元、每页约 40 微秒">
+        <!-- HBM -->
+        <text x="0" y="44" class="big">HBM</text>
+        <text x="0" y="60" class="sm">GPU 显存</text>
+        <rect class="fa" x="100" y="28" width="105" height="40" rx="2"/>
+        <text x="112" y="53" class="on">~100 GB</text>
+        <text x="217" y="44" font-size="11" class="mono">$220 / GB</text>
+        <text x="217" y="60" class="sm">读取 ~ 纳秒级</text>
+        <!-- DRAM -->
+        <text x="0" y="114" class="big">DRAM</text>
+        <text x="0" y="130" class="sm">主机内存</text>
+        <rect class="fm" x="100" y="98" width="273" height="40" rx="2"/>
+        <text x="112" y="123" class="on">~4 TB</text>
+        <text x="385" y="114" font-size="11" class="mono">$10–34 / GB</text>
+        <text x="385" y="130" class="sm">读取 ~100 纳秒</text>
+        <!-- SSD -->
+        <text x="0" y="184" class="big">SSD</text>
+        <text x="0" y="200" class="sm">远端盘池</text>
+        <rect class="fw" x="100" y="168" width="525" height="40" rx="2"/>
+        <text x="112" y="193" class="on">PB 级（论文测试床：4 个节点 32 块盘）</text>
+        <text x="637" y="184" font-size="11" class="mono">$1.25 / GB</text>
+        <text x="637" y="200" class="sm">读取 ~40 微秒 / 页</text>
+      </svg>
+    </div>
+    <figcaption><b>条宽按容量的对数画。</b>SSD 比 DRAM 便宜一个数量级，容量大三个数量级——但一次读取慢了近 400 倍。把 KV cache 搬到 SSD 上，省钱和扩容的账马上就算得过来，唯一的问题是这 40 微秒怎么办。</figcaption>
+  </figure>
+
+  <p>40 微秒听起来很短，但模型生成一个字只需要几十毫秒，而一层 attention 的计算可能只有几百微秒。I/O 一旦裸露在关键路径上，就是致命的。</p>
+</section>
+
+<section>
+  <h2><span class="n">03</span><span>稀疏注意力：不用把记忆全读回来</span></h2>
+  <p class="sub">为什么 SSD 方案有戏</p>
+
+  <p>救命的地方在于：模型生成下一个字时，其实不需要认真看完全部历史。绝大多数历史内容跟当前这一步无关。<strong>稀疏注意力</strong>就是让模型每一步只挑出最相关的一小撮内容来看。</p>
+
+  <p>怎么挑？每一层里有一个轻量的小模块叫 <strong>indexer</strong>（索引器），它给历史内容打分，选出 top-k 个最相关的。MiniMax 的模型用的是<strong>块级</strong>选择：历史被切成固定大小的连续小块，indexer 选块而不是选单个 token。</p>
+
+  <div class="note">
+    <span class="lab">为什么块级对 SSD 友好</span>
+    <p>SSD 一次最少读 4 KiB。单个 token 的 KV 只有 256 字节——如果零散地读单个 token，每次都要搬 4 KiB 回来，94% 的带宽是浪费的。而一个「块」恰好可以铺成一个连续的 4 KiB 页，一次读取物尽其用。MFlashKV 就是这么排的：<strong>16 个 token 一块，对齐到一个 4 KiB 页</strong>，再用 FP8 压缩。<strong>一次缓存未命中 = 一次 SSD 页读</strong>，不多不少。</p>
+  </div>
+
+  <p>于是方案成形了：全量 KV 放 SSD，每一层只把选中的几块捞进 HBM。但这里藏着整篇论文真正要解决的难题。</p>
+</section>
+
+<section>
+  <h2><span class="n">04</span><span>真正的难题：你知道得太晚了</span></h2>
+  <p class="sub">这是论文的核心洞察，看懂这一站就看懂一半了</p>
+
+  <p>问题出在<strong>时间</strong>上。第 ℓ 层的 indexer，要用第 ℓ 层自己的输入才能算出该读哪些块。可是算完 indexer 的下一秒，attention 就要用这些块了。中间没有任何空隙留给 40 微秒的 SSD 读取。</p>
+
+  <p>此前最好的方案 Janus 的思路是「<strong>猜</strong>」：提前一层，用那时候手头的、还不准确的状态先猜一遍要读哪些块，猜中的提前预取；到了第 ℓ 层再用正确的状态算一遍真正的 top-k，发现猜漏了的，临时补读。</p>
+
+  <p>MFlashKV 的思路完全不同：<strong>既然模型是我们自己训练的，那就改模型</strong>。把第 ℓ 层 indexer 的输入换成第 ℓ−2 层的中间状态，然后重新训练，让它从那么早的状态就直接输出第 ℓ 层<strong>真正</strong>要读的块。</p>
+
+  <p>这不是预测，是提前确定。于是第 ℓ−2 层到第 ℓ 层之间整整两层的计算时间，凭空变成了一个合法的 I/O 窗口。</p>
+
+  <figure class="fig">
+    <div class="scroll">
+      <svg viewBox="0 0 820 332" role="img" aria-label="三种方案的时间线对比：朴素卸载的 SSD 读取裸露在关键路径上；Janus 预取大部分重叠但要重算 indexer 并补读；MFlashKV 的读取完全藏在两层计算之下，最早完成">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/>
+          </marker>
+        </defs>
+
+        <!-- 参考线 -->
+        <line class="dash" x1="560" y1="30" x2="560" y2="302"/>
+        <text x="564" y="24" class="sm">MFlashKV 在此完成</text>
+
+        <!-- 方案一 -->
+        <text x="20" y="26" class="lane">① 朴素 SSD 卸载</text>
+        <rect class="box" x="20"  y="34" width="230" height="32" rx="2"/><text x="135" y="54" text-anchor="middle">ℓ−1 层计算</text>
+        <rect class="box" x="255" y="34" width="90"  height="32" rx="2"/><text x="300" y="54" text-anchor="middle">indexer</text>
+        <rect class="wait" x="350" y="34" width="220" height="32" rx="2"/><text x="460" y="54" text-anchor="middle" class="w">GPU 空等</text>
+        <rect class="key" x="575" y="34" width="125" height="32" rx="2"/><text x="637" y="54" text-anchor="middle">ℓ 层 attention</text>
+        <rect class="fw" x="350" y="74" width="220" height="14" rx="2"/><text x="358" y="84" class="on">读 4 KiB 页 · ~40 微秒</text>
+
+        <!-- 方案二 -->
+        <text x="20" y="131" class="lane">② Janus（提前一层猜测预取）</text>
+        <rect class="box" x="20"  y="139" width="80"  height="32" rx="2"/><text x="60"  y="159" text-anchor="middle">猜 idx</text>
+        <rect class="box" x="105" y="139" width="195" height="32" rx="2"/><text x="202" y="159" text-anchor="middle">ℓ−1 层计算</text>
+        <rect class="box" x="305" y="139" width="90"  height="32" rx="2"/><text x="350" y="159" text-anchor="middle">重算 idx</text>
+        <rect class="wait" x="400" y="139" width="65" height="32" rx="2"/><text x="432" y="159" text-anchor="middle" class="w">补读</text>
+        <rect class="key" x="470" y="139" width="125" height="32" rx="2"/><text x="532" y="159" text-anchor="middle">ℓ 层 attention</text>
+        <rect class="fa" x="105" y="179" width="195" height="14" rx="2"/><text x="113" y="189" class="on">预取猜中的块（与计算重叠）</text>
+        <rect class="fw" x="400" y="179" width="65"  height="14" rx="2"/>
+        <text x="473" y="189" class="sm w">猜错的块只能临时补读</text>
+
+        <!-- 方案三 -->
+        <text x="20" y="236" class="lane">③ MFlashKV（2 层 lookahead）</text>
+        <rect class="box" x="20"  y="244" width="75"  height="32" rx="2"/><text x="57"  y="264" text-anchor="middle" font-size="10">ℓ−2 算 idx</text>
+        <rect class="box" x="100" y="244" width="140" height="32" rx="2"/><text x="170" y="264" text-anchor="middle">ℓ−2 层计算</text>
+        <rect class="box" x="245" y="244" width="185" height="32" rx="2"/><text x="337" y="264" text-anchor="middle">ℓ−1 层计算</text>
+        <rect class="key" x="435" y="244" width="125" height="32" rx="2"/><text x="497" y="264" text-anchor="middle">ℓ 层 attention</text>
+        <rect class="fa" x="100" y="284" width="330" height="14" rx="2"/><text x="108" y="294" class="on">选中块的 SSD 读取 · 完全藏在两层计算之下</text>
+
+        <!-- 时间轴 -->
+        <line class="ax" x1="20" y1="318" x2="755" y2="318" marker-end="url(#ar2)"/>
+        <text x="762" y="322" class="sm">时间</text>
+      </svg>
+    </div>
+    <figcaption><b>橙色是裸露的 I/O，青色是被计算盖住的 I/O。</b>方案 ① 的读取完全挡在路上；方案 ② 把大部分读取藏住了，但 indexer 要跑两遍，而且猜错的块仍然要在最后一刻补读；方案 ③ 的读取集合在 ℓ−2 层就已经确定且正确，整段 I/O 沉到计算下面，attention 到点就能开工。</figcaption>
+  </figure>
+
+  <div class="note warn">
+    <span class="lab">为什么不能简单地「把选择提前两层」</span>
+    <p>因为早期的状态本来就不一样，直接拿它去选块会选错，模型质量会掉。论文做过实验：不重新训练、直接把选择挪到前两层，RULER-32K 多键检索准确率从 <strong>81.8% 掉到 70.2%</strong>。所以必须<strong>训练</strong>模型去适应这个新的选择时机——这就是「模型与存储协同设计」的真正含义：不是把存储优化到极限，而是改模型，让存储有活路。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">05</span><span>窗口有了，还得真的塞得进去</span></h2>
+  <p class="sub">论文的另外几块拼图，以及本仓库的位置</p>
+
+  <p>两层计算的时间不是无限的。要在这个窗口里完成「选块」和「读块」两件事，论文还做了三件事：</p>
+
+  <ul>
+    <li><strong>让选块更快。</strong>indexer 要给整个历史打分，开销随上下文线性增长——在 batch size 128 时它能吃掉单层时间的 63%。MFlashKV 用一个叫 <strong>Softmax Pool</strong> 的池化算子，把相邻几个索引键压成一个（并用 FP4 存储），扫描量降到四分之一，让选块能在窗口的前半段结束。</li>
+    <li><strong>让要读的块更少。</strong>一个 <strong>cache planner</strong> 在每张 GPU 上维护一个精确 LRU 缓存池，跨层、跨请求共享，并且在 prefill 阶段就用已知的选择结果预热。结果是选中的块里只有一小部分真的需要去 SSD 拿。</li>
+    <li><strong>让每次读更便宜。</strong>就是上一站说的 16 token 对齐一个 4 KiB 页。</li>
+    <li><strong>让读本身更快。</strong>——这就是这个仓库。</li>
+  </ul>
+
+  <div class="note">
+    <span class="lab">先说清楚仓库的边界</span>
+    <p>这个 Git 仓库对应的是论文<strong>第 7 节</strong>「GPU-Driven Access Across Nodes」。上面前三件事（lookahead 训练、Softmax Pool、cache planner）都<strong>不在</strong>代码里。仓库里只有最底层的块 I/O 引擎，约 4700 行。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">06</span><span>先搞懂 SSD 是怎么被使唤的</span></h2>
+  <p class="sub">NVMe 队列机制，用餐厅点单打个比方</p>
+
+  <p>要理解这个仓库在干什么，得先知道一个常被忽略的事实：<strong>读 SSD 这件事，CPU 其实干得很少。</strong></p>
+
+  <p>现代 SSD 走的是 NVMe 协议，它的工作方式像一家自助点单的餐厅：</p>
+
+  <ul>
+    <li><strong>提交队列 SQ</strong>（Submission Queue）= 订单板。你把一条 64 字节的命令贴上去，写明「读第几个块，放到哪」。</li>
+    <li><strong>门铃 doorbell</strong> = 柜台上的铃。SSD 不会一直盯着订单板看，你得按一下铃它才知道来活了。这个「铃」物理上是 SSD 上的一个寄存器。</li>
+    <li><strong>完成队列 CQ</strong>（Completion Queue）= 取餐台。SSD 做完一单，往这里放一张小票。</li>
+    <li><strong>暂存区 staging</strong> = 备餐台。数据本身放在这里。</li>
+  </ul>
+
+  <figure class="fig">
+    <div class="scroll">
+      <svg viewBox="0 0 780 300" role="img" aria-label="NVMe 队列工作流程：发起方写命令到提交队列并按门铃，SSD 控制器自己取命令、写数据到暂存区、写完成项到完成队列，发起方再读回数据和完成项并按回收门铃">
+        <defs>
+          <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/>
+          </marker>
+        </defs>
+
+        <rect class="box" x="10" y="60" width="130" height="180" rx="3"/>
+        <text x="75" y="142" text-anchor="middle" font-weight="700">发起方</text>
+        <text x="75" y="160" text-anchor="middle" class="sm">CPU 或 GPU</text>
+
+        <rect class="box" x="250" y="30"  width="180" height="42" rx="3"/>
+        <text x="340" y="48"  text-anchor="middle">提交队列 SQ</text><text x="340" y="63" text-anchor="middle" class="sm">订单板</text>
+        <rect class="box" x="250" y="84"  width="180" height="32" rx="3"/>
+        <text x="340" y="104" text-anchor="middle">SQ-tail 门铃</text>
+        <rect class="box" x="250" y="128" width="180" height="48" rx="3"/>
+        <text x="340" y="149" text-anchor="middle">数据暂存区</text><text x="340" y="164" text-anchor="middle" class="sm">每条命令一个 4 KiB 槽</text>
+        <rect class="box" x="250" y="188" width="180" height="42" rx="3"/>
+        <text x="340" y="206" text-anchor="middle">完成队列 CQ</text><text x="340" y="221" text-anchor="middle" class="sm">取餐台</text>
+        <rect class="box" x="250" y="242" width="180" height="32" rx="3"/>
+        <text x="340" y="262" text-anchor="middle">CQ-head 门铃</text>
+
+        <rect class="box" x="540" y="30" width="230" height="244" rx="3"/>
+        <text x="655" y="146" text-anchor="middle" font-weight="700">SSD 控制器</text>
+        <text x="655" y="165" text-anchor="middle" class="sm">自己取命令、自己执行</text>
+
+        <line class="ax" x1="145" y1="51"  x2="245" y2="51"  marker-end="url(#ar3)"/><text x="195" y="43"  text-anchor="middle" class="sm">① 写命令</text>
+        <line class="ax" x1="535" y1="51"  x2="435" y2="51"  marker-end="url(#ar3)"/><text x="485" y="43"  text-anchor="middle" class="sm">③ 取命令</text>
+        <line class="ax" x1="145" y1="100" x2="245" y2="100" marker-end="url(#ar3)"/><text x="195" y="92"  text-anchor="middle" class="sm">② 按铃</text>
+        <line class="ax" x1="435" y1="100" x2="535" y2="100" marker-end="url(#ar3)"/><text x="485" y="92"  text-anchor="middle" class="sm">叫醒</text>
+        <line class="ax" x1="535" y1="152" x2="435" y2="152" marker-end="url(#ar3)"/><text x="485" y="144" text-anchor="middle" class="sm">④ 写数据</text>
+        <line class="ax" x1="245" y1="152" x2="145" y2="152" marker-end="url(#ar3)"/><text x="195" y="144" text-anchor="middle" class="sm">⑥ 读回数据</text>
+        <line class="ax" x1="535" y1="209" x2="435" y2="209" marker-end="url(#ar3)"/><text x="485" y="201" text-anchor="middle" class="sm">⑤ 写完成项</text>
+        <line class="ax" x1="245" y1="209" x2="145" y2="209" marker-end="url(#ar3)"/><text x="195" y="201" text-anchor="middle" class="sm">⑥ 读回完成项</text>
+        <line class="ax" x1="145" y1="258" x2="245" y2="258" marker-end="url(#ar3)"/><text x="195" y="250" text-anchor="middle" class="sm">⑦ 回收</text>
+      </svg>
+    </div>
+    <figcaption><b>CPU 在这张图里只做了三件事：贴单、按铃、取结果。</b>真正的搬运全由 SSD 控制器自己完成。既然如此——贴单按铃的这个角色，能不能换成 GPU？</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="n">07</span><span>RDMA：跨过网络去碰别人家的内存</span></h2>
+  <p class="sub">第二块积木</p>
+
+  <p>上一站的队列和门铃，都在装着 SSD 的那台机器上。而 GPU 在另一台机器上。要让 GPU 去贴单按铃，还缺一个能力：<strong>跨机器直接读写对方内存</strong>。</p>
+
+  <p>这就是 <strong>RDMA</strong>（远程直接内存访问）。它靠特殊的网卡实现：我这边的网卡发一个请求，对面的网卡直接去内存里取数据或者写数据，<strong>对面的 CPU 全程不知情、也不需要参与</strong>。这叫「单向操作」（one-sided）——不需要对面有个程序在那儿等着收。</p>
+
+  <p>配套的还有 <strong>GPUDirect RDMA</strong>：数据可以直接进 GPU 显存，不经过主机内存中转。本项目用的是跑在以太网上的 RDMA，叫 <strong>RoCEv2</strong>。</p>
+</section>
+
+<section>
+  <h2><span class="n">08</span><span>两块积木拼起来：GPU 直驱远端 SSD</span></h2>
+  <p class="sub">这就是本仓库的全部核心思想</p>
+
+  <p>存储节点上加载一个内核模块 <code>mflashkv_target.ko</code>。它独占接管一块 NVMe 控制器（把原生驱动踢开），然后把上一站的那五块东西——SQ、CQ、暂存区、SQ-tail 门铃、CQ-head 门铃——<strong>全部注册成 RDMA 可以寻址的内存区域</strong>，把地址和访问密钥打包成一个「endpoint 文件」导出来。</p>
+
+  <p>GPU 拿到这个 endpoint，就可以隔着网络贴单按铃了。注意第 3 步：门铃的 RDMA 写到了对端，会变成一次 PCIe 寄存器写，直接把 SSD 控制器叫醒。<strong>从头到尾，两端的 CPU 都没有出现在数据路径上。</strong></p>
+
+  <figure class="fig">
+    <div class="scroll">
+      <svg viewBox="0 0 780 292" role="img" aria-label="数据路径对比：传统路径要经过本地主机内存、本地网卡、远端网卡、远端 CPU 和驱动共六跳；MFlashKV 从 GPU 显存经本地网卡直达远端网卡和 SSD，绕过主机内存和远端 CPU">
+        <defs>
+          <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/>
+          </marker>
+        </defs>
+
+        <line class="dash" x1="382" y1="32" x2="382" y2="262"/>
+        <text x="382" y="24" text-anchor="middle" class="sm">RoCEv2 网络</text>
+
+        <!-- 行 1 -->
+        <text x="10" y="48" class="lane w">传统路径 · 6 跳，两端 CPU 都在路上</text>
+        <rect class="box"  x="10"  y="58" width="95"  height="46" rx="3"/><text x="57"  y="79" text-anchor="middle" font-size="10.5">GPU 显存</text><text x="57" y="93" text-anchor="middle" class="sm">HBM</text>
+        <rect class="cost" x="130" y="58" width="115" height="46" rx="3"/><text x="187" y="79" text-anchor="middle" font-size="10.5" class="w">主机内存</text><text x="187" y="93" text-anchor="middle" class="sm w">需要拷贝</text>
+        <rect class="box"  x="268" y="58" width="94"  height="46" rx="3"/><text x="315" y="85" text-anchor="middle" font-size="10.5">本地网卡</text>
+        <rect class="box"  x="402" y="58" width="94"  height="46" rx="3"/><text x="449" y="85" text-anchor="middle" font-size="10.5">远端网卡</text>
+        <rect class="cost" x="520" y="58" width="122" height="46" rx="3"/><text x="581" y="79" text-anchor="middle" font-size="10.5" class="w">远端 CPU</text><text x="581" y="93" text-anchor="middle" class="sm w">nvme 驱动中转</text>
+        <rect class="box"  x="666" y="58" width="104" height="46" rx="3"/><text x="718" y="85" text-anchor="middle" font-size="10.5">SSD</text>
+        <line class="ax" x1="107" y1="81" x2="126" y2="81" marker-end="url(#ar4)"/>
+        <line class="ax" x1="247" y1="81" x2="264" y2="81" marker-end="url(#ar4)"/>
+        <line class="ax" x1="364" y1="81" x2="398" y2="81" marker-end="url(#ar4)"/>
+        <line class="ax" x1="498" y1="81" x2="516" y2="81" marker-end="url(#ar4)"/>
+        <line class="ax" x1="644" y1="81" x2="662" y2="81" marker-end="url(#ar4)"/>
+
+        <!-- 行 2 -->
+        <text x="10" y="162" class="lane">MFlashKV · GPU 直驱，两端 CPU 都不碰数据</text>
+        <rect class="box"   x="10"  y="200" width="95"  height="46" rx="3"/><text x="57"  y="227" text-anchor="middle" font-size="10.5">GPU 显存</text>
+        <rect class="ghost" x="130" y="200" width="115" height="46" rx="3"/><text x="187" y="227" text-anchor="middle" class="sm">主机内存（绕过）</text>
+        <rect class="box"   x="268" y="200" width="94"  height="46" rx="3"/><text x="315" y="227" text-anchor="middle" font-size="10.5">本地网卡</text>
+        <rect class="box"   x="402" y="200" width="94"  height="46" rx="3"/><text x="449" y="227" text-anchor="middle" font-size="10.5">远端网卡</text>
+        <rect class="ghost" x="520" y="200" width="122" height="46" rx="3"/><text x="581" y="227" text-anchor="middle" class="sm">远端 CPU（绕过）</text>
+        <rect class="box"   x="666" y="200" width="104" height="46" rx="3"/><text x="718" y="227" text-anchor="middle" font-size="10.5">SSD</text>
+        <path class="ax" d="M105,224 C145,188 228,188 264,224" marker-end="url(#ar4)"/>
+        <text x="186" y="184" text-anchor="middle" class="sm">GPUDirect RDMA</text>
+        <line class="ax" x1="364" y1="224" x2="398" y2="224" marker-end="url(#ar4)"/>
+        <path class="ax" d="M498,224 C540,188 624,188 662,224" marker-end="url(#ar4)"/>
+        <text x="580" y="184" text-anchor="middle" class="sm">RDMA 写队列 + 门铃</text>
+      </svg>
+    </div>
+    <figcaption><b>两行用同一组列，方便直接对照少了哪几跳。</b>传统路径上，远端 CPU 要跑一个代理程序：轮询请求、从 SSD 读到自己的内存、再发起 RDMA 回传。小粒度随机读一多，这个代理就成了瓶颈。MFlashKV 把它整个拿掉了——远端 CPU 只在初始化、注册内存和出错恢复时出现。</figcaption>
+  </figure>
+
+  <p>GPU 侧实际发出的 RDMA 操作链是这样的（对应论文 Figure 12）：</p>
+
+  <ul>
+    <li>RDMA <strong>写</strong>：把一批 64 字节的 NVMe 命令写进远端 SQ 的队尾；</li>
+    <li>RDMA <strong>读</strong> 8 字节回读一下 SQ：这步没有实际用途，纯粹是为了<strong>保证命令真的落到了对端内存里</strong>，再去按铃（网络是乱序的，不回读的话可能铃响了命令还没到）；</li>
+    <li>RDMA <strong>写</strong> SQ-tail 门铃：SSD 醒来，自己取命令、读 flash、写暂存区、写 CQE；</li>
+    <li>稍后 RDMA <strong>读</strong>：把 CQ 和数据页用一条 RDMA 链一起拉回 GPU 显存；</li>
+    <li>RDMA <strong>写</strong> CQ-head 门铃：回收队列空间。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">09</span><span>两个 kernel：发完就走，用前再收</span></h2>
+  <p class="sub">submit / finish 的切分，以及为什么要这么切</p>
+
+  <p>仓库的公开 API 只有两个核心函数（<code>include/mflashkv/cuda.hpp</code>）：</p>
+
+  <ul>
+    <li><code>submit_batches(...)</code> —— 把命令发出去、按完铃，<strong>立刻返回</strong>；</li>
+    <li><code>finish_batches(...)</code> —— 在数据真正要被用到之前，把完成项和数据页收回来。</li>
+  </ul>
+
+  <p>中间那段时间，GPU 的计算单元全部用来算模型。SSD 在后台自己干活，没有任何 GPU 线程在那儿轮询等待。</p>
+
+  <figure class="fig">
+    <div class="scroll">
+      <svg viewBox="0 0 780 238" role="img" aria-label="submit 和 finish 两个 kernel 的时间线：submit 发完命令立即返回，GPU 转去做模型计算，SSD 在后台独立完成读取，finish 在 attention 需要数据之前把结果收回">
+        <defs>
+          <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/>
+          </marker>
+        </defs>
+
+        <text x="20" y="26" class="lane">GPU 时间线</text>
+        <rect class="fa"  x="60"  y="36" width="90"  height="44" rx="2"/><text x="105" y="62" text-anchor="middle" class="on mono">submit</text>
+        <rect class="box" x="160" y="36" width="310" height="44" rx="2"/><text x="315" y="62" text-anchor="middle">ℓ−1 层模型计算（SM 满载）</text>
+        <rect class="fa"  x="480" y="36" width="90"  height="44" rx="2"/><text x="525" y="62" text-anchor="middle" class="on mono">finish</text>
+        <rect class="key" x="580" y="36" width="125" height="44" rx="2"/><text x="642" y="62" text-anchor="middle">ℓ 层 attention</text>
+        <text x="315" y="100" text-anchor="middle" class="sm">这段时间没有任何 GPU 线程在轮询 I/O</text>
+
+        <text x="20" y="126" class="lane">SSD 时间线</text>
+        <rect class="box" x="170" y="136" width="60"  height="40" rx="2"/><text x="200" y="160" text-anchor="middle" font-size="10">取命令</text>
+        <rect class="fw"  x="235" y="136" width="215" height="40" rx="2"/><text x="245" y="160" class="on">读 flash → 写暂存区 → 写 CQE</text>
+
+        <path class="dash" d="M150,80 L170,136"/>
+        <text x="146" y="114" text-anchor="end" class="sm">门铃</text>
+        <path class="dash" d="M450,136 L480,80"/>
+        <text x="488" y="128" class="sm">数据与完成项就绪</text>
+
+        <line class="ax" x1="20" y1="208" x2="720" y2="208" marker-end="url(#ar5)"/>
+        <text x="727" y="212" class="sm">时间</text>
+      </svg>
+    </div>
+    <figcaption><b>把一次 I/O 拆成两个 kernel，是为了让中间那段 GPU 资源完全释放出来。</b>如果用一个 kernel 从头等到尾，GPU 的计算单元就被轮询占着了，模型计算没法跟 I/O 重叠——第 04 站辛苦造出来的那个窗口也就白造了。</figcaption>
+  </figure>
+
+  <div class="note">
+    <span class="lab">一个容易被忽略但很关键的设计</span>
+    <p>这次要读几块、读哪几块，<strong>全部存在显存里</strong>（<code>IoRequest</code> 数组 + 一个 device 上的计数器），host 根本不需要知道。所以整个 I/O 流程可以被录进 <strong>CUDA Graph</strong>，每个解码步直接重放同一张图，哪怕这一步的缓存未命中数量变了也不用重录、不用回传、不用 host 同步。这正是论文强调的「让 CPU 永远跑在 GPU 前面」的前提：host 一旦需要在每层等 GPU 告诉它读哪些块，整个异步调度就塌了。</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">10</span><span>代码地图：从哪开始读</span></h2>
+  <p class="sub">按这个顺序，比从 main 函数往下翻快得多</p>
+
+  <div class="scroll">
+    <table>
+      <thead><tr><th>顺序</th><th>文件</th><th>行数</th><th>看什么</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><code>include/mflashkv/batch.hpp</code></td><td class="n">47</td><td>最该先读的文件。<code>IoRequest</code>（块号 + 显存地址）、<code>IoStatus</code>（每条请求一个结果）、<code>IoBatch</code>。CUDA 和昇腾两个后端共用这一套描述符。</td></tr>
+        <tr><td class="n">2</td><td><code>include/mflashkv/cuda.hpp</code></td><td class="n">76</td><td>host 侧 API 全貌：建上下文 → 注册显存 → 建链接 → submit / finish → 关闭。注释写得比文档细。</td></tr>
+        <tr><td class="n">3</td><td><code>examples/cuda/read.cc</code></td><td class="n">—</td><td>最短的完整用法，连起来看前两个文件。</td></tr>
+        <tr><td class="n">4</td><td><code>include/mflashkv/cuda_link.hpp</code></td><td class="n">141</td><td>一条链接在设备侧的全部状态：NVMe 的 <code>sq_tail</code> / <code>cq_head</code> / <code>cq_phase</code>、网卡队列状态、统计计数。理解了这个结构体就理解了协议。</td></tr>
+        <tr><td class="n">5</td><td><code>src/cuda/batch.cuh</code></td><td class="n">250</td><td>核心。<code>submit_wave</code> 怎么组命令、<code>consume_cq</code> 怎么消费完成队列、<code>fetch_ready</code> 怎么抓数据页。</td></tr>
+        <tr><td class="n">6</td><td><code>src/cuda/rdma.cuh</code></td><td class="n">175</td><td>再往下一层：怎么手写 WQE 塞给网卡。</td></tr>
+        <tr><td class="n">7</td><td><code>target/mflashkv_target.c</code></td><td class="n">619</td><td>存储侧内核模块：接管控制器、建队列、注册五块内存、导出 endpoint。</td></tr>
+        <tr><td class="n">8</td><td><code>src/ascend/</code></td><td class="n">—</td><td>昇腾分支。换成 AIV + UDMA，同机通信，描述符完全一样。对照着看能看清哪些是通用抽象、哪些是硬件特性。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>读代码时会撞到的三个「这是什么」</h3>
+  <ul>
+    <li><strong>满屏的 <code>__ballot_sync</code> / <code>__any_sync</code> / <code>L.rank</code>。</strong>因为一条链接由<strong>一个 warp</strong>（32 个 GPU 线程）整体驱动，线程之间要不停地投票和同步。<code>L.rank</code> 就是「我是这 32 个里的第几个」。</li>
+    <li><strong><code>IoStatus</code> 被强行对齐到 64 字节</strong>（<code>static_assert(sizeof(IoStatus) == 64)</code>）。一个结果独占一条缓存行——这是为昇腾 AIV 付的代价，CUDA 侧跟着一起用，换取两边共用同一套描述符。</li>
+    <li><strong>“wave”（波次）。</strong>一次 batch 的请求数可能超过 NVMe 队列深度，所以要分几波发。<code>submit</code> 只发第一波，剩下的波次由 <code>finish</code> 边收边发。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">11</span><span>给自己定个合理的预期</span></h2>
+  <p class="sub">你现在跑不起来，这完全正常</p>
+
+  <div class="note warn">
+    <span class="lab">硬件门槛</span>
+    <p>CUDA 侧需要 Hopper 或更新的 GPU、支持 DOCA GPUNetIO 的 RoCEv2 网卡、DOCA 3.4、以及 GPUDirect RDMA peer-memory 支持；昇腾侧需要 950 AIV、CANN 9.2、版本严格匹配的 ACLSHMEM 源码与库。存储侧要能编内核模块，还要有一块<strong>可以随便覆盖的离线 SSD</strong>。这不是一个能在笔记本上 <code>make &amp;&amp; run</code> 的项目。</p>
+  </div>
+
+  <div class="note warn">
+    <span class="lab">真实的破坏性</span>
+    <p>加载 <code>mflashkv_target.ko</code> 会把原生 nvme 驱动从目标控制器上解绑，该控制器下<strong>所有文件系统立刻不可访问</strong>。只读会话结束后重新绑定驱动可以恢复。但 <code>write</code> 示例是<strong>按绝对块号直接覆盖</strong> namespace 1 的——它绕过文件系统，那个块里可能是文件内容，也可能是分区表或文件系统元数据。<strong>覆盖了就回不来，重新绑定驱动也救不回。</strong></p>
+  </div>
+
+  <h3>那该怎么学</h3>
+  <ol class="path">
+    <li><b>先把论文的第 1、3、7 节读完</b><span>第 1 节给动机，第 3 节讲清楚为什么现有方案不够，第 7 节就是这份代码。</span></li>
+    <li><b>再按第 10 站的顺序读头文件</b><span>头文件里的注释密度很高，很多设计约束只写在注释里，没写进文档。</span></li>
+    <li><b>补 NVMe 和 RDMA 的基础</b><span>NVMe 1.4 规范里关于 SQ/CQ/doorbell 的几页，以及 RDMA 的单向操作（READ / WRITE）语义。这两个概念补上，<code>batch.cuh</code> 就能读了。</span></li>
+    <li><b>想动手的话，先找个单机的替代品练手</b><span>SPDK（用户态 NVMe 驱动）能让你在一块普通 SSD 上体验「绕过内核直接驱动 NVMe 队列」，概念是相通的，而且不需要 RDMA 网卡。</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">附</span><span>术语速查</span></h2>
+  <p class="sub">读代码和论文时随时回来看</p>
+
+  <dl class="gloss">
+    <div><dt>KV cache</dt><dd>模型已经算过的历史内容的中间结果，存下来避免重算。</dd></div>
+    <div><dt>prefill / decode</dt><dd>推理的两个阶段：prefill 并行处理整段输入，decode 逐字往外吐。</dd></div>
+    <div><dt>HBM</dt><dd>高带宽显存，焊在 GPU 上，最快最贵最小。</dd></div>
+    <div><dt>稀疏注意力</dt><dd>每一步只看历史的一小部分，而不是全部。</dd></div>
+    <div><dt>indexer</dt><dd>层内的轻量打分模块，负责挑出 top-k 相关的块。</dd></div>
+    <div><dt>lookahead</dt><dd>提前若干层确定读取集合。MFlashKV 是 2 层。</dd></div>
+    <div><dt>NVMe</dt><dd>现代 SSD 的接口协议，核心是提交 / 完成队列对。</dd></div>
+    <div><dt>SQ / CQ</dt><dd>提交队列 / 完成队列。一问一答的两个环形缓冲。</dd></div>
+    <div><dt>doorbell</dt><dd>SSD 上的寄存器，写一下它，控制器才知道有新命令。</dd></div>
+    <div><dt>LBA</dt><dd>逻辑块地址，SSD 上的「第几个块」。</dd></div>
+    <div><dt>4 KiB 页</dt><dd>SSD 的最小读写粒度，也是本项目唯一的传输单位。</dd></div>
+    <div><dt>RDMA</dt><dd>网卡直接读写对端内存，对端 CPU 不参与。</dd></div>
+    <div><dt>RoCEv2</dt><dd>跑在普通以太网上的 RDMA。</dd></div>
+    <div><dt>one-sided</dt><dd>单向操作，对面不需要有程序配合收发。</dd></div>
+    <div><dt>GPUDirect RDMA</dt><dd>让 RDMA 数据直接进出 GPU 显存，不过主机内存。</dd></div>
+    <div><dt>QP</dt><dd>Queue Pair，RDMA 的一条连接。本项目里一条 QP 配一个 NVMe 队列对。</dd></div>
+    <div><dt>WQE</dt><dd>发给网卡的一条工作请求，本项目是手写的。</dd></div>
+    <div><dt>warp</dt><dd>GPU 上一起行动的 32 个线程。一条链接由一个 warp 驱动。</dd></div>
+    <div><dt>CUDA Graph</dt><dd>把一串 GPU 操作录下来反复重放，省掉每次的启动开销。</dd></div>
+    <div><dt>wave</dt><dd>波次。请求数超过队列深度时要分批发。</dd></div>
+    <div><dt>AIV</dt><dd>昇腾 NPU 上的向量计算核心，这里被用来驱动 I/O。</dd></div>
+    <div><dt>UDMA / URMA</dt><dd>昇腾生态里对应 RDMA 的一套传输接口。</dd></div>
+    <div><dt>DOCA GPUNetIO</dt><dd>NVIDIA 的库，让 GPU kernel 能直接操作网卡。</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <p>内容依据仓库 <code>MFlashKV</code>（README、DESIGN.md、API_IOLINK.md、源码）与论文《MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Serving》（MiniMax，2026）整理。文中数字均出自论文。</p>
+</footer>
+
+</main>
+</body>
+</html>
